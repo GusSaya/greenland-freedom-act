@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Battle for Greenland</title>
+<style>
+  html, body { margin: 0; padding: 0; background:#0b1c2d; color:white; font-family: system-ui, sans-serif; }
+  #ui { position: fixed; bottom: 0; left: 0; right: 0; padding: 8px; background: rgba(0,0,0,.6); display:flex; gap:8px; }
+  button { flex:1; padding:12px; font-size:16px; border-radius:10px; border:0; }
+  #info { position: fixed; top: 0; left: 0; right: 0; padding: 6px 10px; background: rgba(0,0,0,.5); font-size:14px; }
+  canvas { display:block; margin: 40px auto 70px; background:#cfe9ff; border-radius:14px; }
+</style>
+</head>
+<body>
+<div id="info">Tap/Click to deploy US Marines from the left. Europeans defend from the right. Reach the enemy base to win.</div>
+<canvas id="game" width="360" height="520"></canvas>
+<div id="ui">
+  <button id="spawn">Deploy Marine (Free)</button>
+  <button id="reset">Reset</button>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+let marines = [];
+let euros = [];
+let gameOver = false;
+let message = "";
+
+function spawnMarine(){ if(!gameOver) marines.push({x: 20, y: H/2, hp: 3}); }
+function spawnEuro(){ if(!gameOver) euros.push({x: W-20, y: H/2, hp: 3}); }
+
+document.getElementById('spawn').onclick = spawnMarine;
+document.getElementById('reset').onclick = () => {
+  marines = []; euros = []; gameOver = false; message="";
+};
+canvas.addEventListener('click', spawnMarine);
+
+setInterval(() => {
+  if(!gameOver) spawnEuro();
+}, 1400);
+
+function update(){
+  if(gameOver) return;
+  marines.forEach(m => m.x += 0.6);
+  euros.forEach(e => e.x -= 0.6);
+
+  // collisions
+  marines.forEach(m => {
+    euros.forEach(e => {
+      if(Math.abs(m.x - e.x) < 10){ m.hp -= 0.02; e.hp -= 0.02; }
+    });
+  });
+
+  marines = marines.filter(m => m.hp > 0);
+  euros = euros.filter(e => e.hp > 0);
+
+  // win conditions
+  if(marines.some(m => m.x > W-30)){
+    gameOver = true; message = "US Marines captured Greenland!";
+  }
+  if(euros.some(e => e.x < 30)){
+    gameOver = true; message = "Europeans defended Greenland!";
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // simple map
+  ctx.fillStyle = '#e8f6ff'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = '#9bd0ff'; ctx.fillRect(W/2-40, 40, 80, H-80); // Greenland
+
+  // bases
+  ctx.fillStyle = '#1aff1a'; ctx.fillRect(0, H/2-25, 30, 50);
+  ctx.fillStyle = '#ff3b3b'; ctx.fillRect(W-30, H/2-25, 30, 50);
+
+  // units
+  marines.forEach(m => {
+    ctx.fillStyle = '#1aff1a';
+    ctx.fillRect(m.x-5, m.y-5, 10, 10);
+  });
+  euros.forEach(e => {
+    ctx.fillStyle = '#ff3b3b';
+    ctx.fillRect(e.x-5, e.y-5, 10, 10);
+  });
+
+  if(gameOver){
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.fillRect(0, H/2-40, W, 80);
+    ctx.fillStyle = 'white';
+    ctx.font = '20px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(message, W/2, H/2+6);
+  }
+}
+
+function loop(){ update(); draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>
